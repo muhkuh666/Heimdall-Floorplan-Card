@@ -50,7 +50,7 @@ def cls_for(e):
     if L.startswith("WÄNDE"):
         return "wall-line"
     if L.startswith("FENSTER"):
-        return "window"
+        return "door" if t == "ARC" else "window"  # Türbögen liegen teils auf Fenster-Layern
     if L.startswith("TÜREN"):
         return "door"
     if L.startswith("TREPPEN"):
@@ -134,7 +134,7 @@ def slug(s):
 def build(key, title, xr):
     x0, x1 = xr
     groups = {k: [] for k in ["roof", "hatch", "wall-line", "window", "door", "stair", "stair-arrow", "roof-line", "fixture"]}
-    wall_geoms, line_geoms, door_close, swings = [], [], [], []
+    wall_geoms, line_geoms, door_close, swings, door_arcs = [], [], [], [], []
     for e in msp:
         if SKIP.match(e.dxf.layer.upper()) or e.dxftype() in ("MTEXT", "TEXT", "DIMENSION", "INSERT"):
             continue
@@ -167,6 +167,7 @@ def build(key, title, xr):
                     door_close.append(LineString([(c3.x, c3.y), (pnt.x, pnt.y)]))
                 ap = [(v.x, v.y) for v in zpath.make_path(e).flattening(0.005)]
                 swings.append(Polygon([(c3.x, c3.y)] + ap).buffer(0.05))
+                door_arcs.append(((c3.x, c3.y), (e.start_point.x, e.start_point.y), (e.end_point.x, e.end_point.y)))
             for pts in entity_paths(e) or []:
                 if len(pts) < 2:
                     continue
@@ -282,13 +283,55 @@ def build(key, title, xr):
     lines("roof-line", "hd-rline")
     lines("stair", "hd-stair")
     lines("fixture", "hd-fix")
-    lines("door", "hd-door")
     if groups["stair-arrow"]:
         out.append(f'<path class="hd-arrow" d="{"".join(geom_d(g) for g in groups["stair-arrow"])}"/>')
     wall_union = unary_union(groups["hatch"])
     out.append(f'<path class="hd-wall" d="{geom_d(wall_union)}" fill-rule="evenodd"/>')
     lines("wall-line", "hd-wl")
-    lines("window", "hd-win")
+    # einzelne Türen/Fenster (verschiebbar in der Karte) inkl. Wandöffnung (data-gap)
+    wall_solid = unary_union(wall_geoms + [l.buffer(0.03) for l in groups["wall-line"]])
+    def comps(geoms, r):
+        if not geoms:
+            return []
+        u = unary_union([g.buffer(r) for g in geoms])
+        parts = list(u.geoms) if hasattr(u, "geoms") else [u]
+        return [[g for g in geoms if g.intersects(pp)] for pp in parts]
+    def gap_of_arc(c, a, b):
+        import numpy as np
+        best = None
+        for pk, other in ((a, b), (b, a)):
+            v = np.subtract(pk, c); L = float(np.hypot(*v))
+            if L < 0.3:
+                continue
+            u = v / L
+            probe = Point(pk[0] + u[0] * 0.08, pk[1] + u[1] * 0.08)
+            hit = wall_solid.distance(probe) < 0.02
+            if hit and best is None:
+                w = np.subtract(other, c); w = w / max(1e-9, float(np.hypot(*w)))
+                # Wanddicke: Schnitt senkrecht durch die Laibung
+                cut = LineString([(probe.x - w[0] * 0.6, probe.y - w[1] * 0.6), (probe.x + w[0] * 0.6, probe.y + w[1] * 0.6)]).intersection(wall_solid)
+                T = max(0.08, min(0.5, cut.length if not cut.is_empty else 0.12))
+                n = -w  # Wand liegt auf der dem Türblatt abgewandten Seite
+                best = Polygon([c, pk, (pk[0] + n[0] * T, pk[1] + n[1] * T), (c[0] + n[0] * T, c[1] + n[1] * T)])
+        return best
+    ops = []
+    for i, cg in enumerate(comps(groups["window"], 0.17)):
+        g = unary_union(cg)
+        rect = g.minimum_rotated_rectangle
+        ops.append(("w", i + 1, "hd-win", "".join(geom_d(x) for x in cg), rect))
+    for i, cg in enumerate(comps(groups["door"], 0.06)):
+        cu = unary_union([x.buffer(0.06) for x in cg])
+        gaps = [gap_of_arc(*a) for a in door_arcs if cu.contains(Point(a[0])) or cu.distance(Point(a[0])) < 0.02]
+        gaps = [x for x in gaps if x is not None]
+        rect = unary_union(gaps).convex_hull if gaps else None
+        ops.append(("d", i + 1, "hd-door", "".join(geom_d(x) for x in cg), rect))
+    out.append('<g class="hd-ops">')
+    for kind, n, cls, dd, rect in ops:
+        gap = ""
+        if rect is not None and not rect.is_empty and rect.geom_type == "Polygon":
+            gap = " ".join(f"{tx(x)},{ty(y)}" for x, y in list(rect.exterior.coords)[:-1])
+        out.append(f'<path class="{cls}" data-op="{kind}{n}" data-gap="{gap}" d="{dd}"/>')
+    out.append("</g>")
     out.append('<g class="hd-labels">')
     for rid, name, g, (lx, ly), _ in rooms:
         c = g.representative_point() if not g.contains(g.centroid) else g.centroid

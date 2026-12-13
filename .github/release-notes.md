@@ -1,21 +1,17 @@
-## 🇬🇧 Heimdall Floorplan Card v1.1.0 – edit rooms, walls & move icons on the card
+## 🇬🇧 Heimdall Floorplan Card v1.2.0 – doors & windows
 
-- **Move icons directly on the card**: tap ✥, drag the icons, and the position is saved into the dashboard. Tap ✓ when you are done.
-- **Edit room borders** in the visual editor: drag corners, add corners with “+”, delete corners, reset to the original
-- **Split rooms**: draw a line across a room and it becomes two rooms (optionally drawn as a wall)
-- **Draw walls** and delete them again
-- **Draw new rooms**, hide rooms or show them again
-- Rooms you edit or add glow and react to taps like any other room
-- The editor no longer redraws while Home Assistant states change, so drags are not interrupted
+- New editor mode **Doors & windows**
+- **Add** doors and windows with two taps on the wall, and **remove wall pieces**
+- Doors: flip the swing or the hinge side
+- **Move** every door and window by dragging, **rotate** it in 15°/90° steps, or **remove** it. This also works for the ones in the plan; their old opening is walled up automatically.
+- The converter (`tools/dxf2floors.py`) now writes every door and window as its own element, together with its wall opening. Regenerate your SVGs to move the doors and windows of the plan.
 
-## 🇩🇪 Heimdall Floorplan Card v1.1.0 – Räume, Wände & Verschieben auf der Karte
+## 🇩🇪 Heimdall Floorplan Card v1.2.0 – Türen & Fenster
 
-- **Symbole direkt auf der Karte verschieben**: ✥ antippen, Symbole ziehen, die Position wird im Dashboard gespeichert. Mit ✓ beenden.
-- **Raumgrenzen bearbeiten** im visuellen Editor: Ecken ziehen, Ecken mit „+“ einfügen, Ecken löschen, auf Original zurücksetzen
-- **Raum teilen**: Linie quer durch den Raum ziehen, daraus werden zwei Räume (auf Wunsch als Wand eingezeichnet)
-- **Wände ziehen** und wieder löschen
-- **Neue Räume zeichnen**, Räume ausblenden und wieder einblenden
-- Bearbeitete und neue Räume leuchten und reagieren auf Antippen wie alle anderen Räume
-- Der Editor baut sich bei Zustandsänderungen in Home Assistant nicht mehr neu auf, Ziehen wird also nicht unterbrochen
+- Neuer Editor-Modus **Türen & Fenster**
+- Türen und Fenster mit zwei Taps an der Wand **setzen**, **Wandstücke entfernen**
+- Türen: Aufschlag und Anschlag umdrehen
+- Jede Tür und jedes Fenster **verschieben** (Symbol ziehen), **drehen** (15°/90°) oder **entfernen**. Das geht auch bei denen aus dem Plan; die alte Öffnung wird dabei automatisch zugemauert.
+- Der Konverter (`tools/dxf2floors.py`) gibt jetzt jede Tür und jedes Fenster einzeln samt Wandöffnung aus. Die SVGs neu erzeugen, um die Türen und Fenster aus dem Plan zu verschieben.
 
 ☕ Gefällt dir die Karte? / Like the card? → [Buy Me a Coffee](https://buymeacoffee.com/muhkuh666)
