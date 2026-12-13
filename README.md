@@ -18,6 +18,7 @@
 - **Header summary**: lights on · open · motion · alarms.
 - **Move on the card**: tap the ✥ button in the corner of the card and drag the icons. Positions are saved straight into the dashboard (UI-managed dashboards, admin users); tap ✓ when done.
 - **Room borders, walls & splitting** (editor → *Edit room borders*): drag corners, add corners with “+”, delete corners, **split a room with a line** (optionally drawn as a wall), **draw walls**, draw new rooms, hide rooms or reset them to the original.
+- **Straight walls & wall editing**: while drawing, a preview line snaps to 0°/90° and to existing wall ends. Tap a wall to drag its ends or move it as a whole, straighten it, switch between inner and outer wall, or delete it.
 - **Doors & windows** (editor → *Doors & windows*): add doors and windows with two taps on the wall, remove wall pieces, flip the door swing or hinge. Every door and window (also those from the plan) can be **moved by dragging, rotated in 15°/90° steps or removed**. When you move or remove a door or window from the plan, its old opening is walled up automatically.
 - **Visual editor**: tap *Place item*, tap the plan, pick the entity. You can drag dots around, and the room is detected automatically. **Fill from HA areas** places the devices of every HA area whose name matches a room. You can rename rooms.
 - Colour schemes shared with the whole card family. German & English.
@@ -78,7 +79,7 @@ items:
 | `room_names` | – | Rename rooms: `room-id: Name` |
 | `show_edit_button` | `true` | ✥ button for moving icons directly on the card |
 | `rooms` | – | Edited / new / hidden rooms (written by the editor): `id: {name, points: [[x,y],…], hidden}` |
-| `walls` | – | Extra walls (written by the editor): `[[x1,y1,x2,y2], …]` in % |
+| `walls` | – | Extra walls (written by the editor): `[[x1,y1,x2,y2,thickness_m?], …]` in % |
 | `openings` | – | Added doors / windows / removed wall pieces (written by the editor): `[{type: door\|window\|gap, x1, y1, x2, y2, flip}, …]` |
 | `ops` | – | Changes to doors/windows of the plan (written by the editor): `id: {dx, dy, a, hidden}` |
 
@@ -112,7 +113,7 @@ Any other SVG works too. For rooms that glow, give `<path>` elements a `data-roo
 
 ## 🇩🇪 Kurz auf Deutsch
 
-Mit der Karte platzierst du Lichter, Rollläden, Sensoren und Geräte auf deinem eigenen Grundriss. Über das ✥-Symbol auf der Karte lassen sich die Symbole direkt verschieben; die Position wird im Dashboard gespeichert. Im Editor kannst du unter **Raumgrenzen bearbeiten** Ecken ziehen, Räume mit einer Linie **teilen**, **Wände ziehen** und neue Räume zeichnen. Unter **Türen & Fenster** setzt du neue Türen und Fenster mit zwei Taps. Alle Türen und Fenster, auch die aus dem Plan, lassen sich verschieben, drehen und entfernen; die alte Öffnung wird dabei zugemauert. Räume leuchten in der Farbe ihrer Lichter, und ein Tipp auf einen Raum schaltet dessen Licht. Rollläden zeigen ihren Behang, Fenster und Türen sind farbig markiert, Alarme blinken. Im Editor tippst du auf **Element setzen**, dann auf den Grundriss, und wählst die Entität. Punkte lassen sich verschieben. **Aus HA-Bereichen füllen** übernimmt alle Geräte der HA-Bereiche, die wie die Räume heißen. Grundrisse als SVG in `/config/www/heimdall/` ablegen.
+Mit der Karte platzierst du Lichter, Rollläden, Sensoren und Geräte auf deinem eigenen Grundriss. Über das ✥-Symbol auf der Karte lassen sich die Symbole direkt verschieben; die Position wird im Dashboard gespeichert. Im Editor kannst du unter **Raumgrenzen bearbeiten** Ecken ziehen, Räume mit einer Linie **teilen**, **Wände ziehen** (rasten gerade bei 0°/90° ein) und neue Räume zeichnen. Eine Wand antippen, dann lassen sich ihre Enden ziehen, die ganze Wand verschieben, begradigen, die Dicke umschalten oder die Wand löschen. Unter **Türen & Fenster** setzt du neue Türen und Fenster mit zwei Taps. Alle Türen und Fenster, auch die aus dem Plan, lassen sich verschieben, drehen und entfernen; die alte Öffnung wird dabei zugemauert. Räume leuchten in der Farbe ihrer Lichter, und ein Tipp auf einen Raum schaltet dessen Licht. Rollläden zeigen ihren Behang, Fenster und Türen sind farbig markiert, Alarme blinken. Im Editor tippst du auf **Element setzen**, dann auf den Grundriss, und wählst die Entität. Punkte lassen sich verschieben. **Aus HA-Bereichen füllen** übernimmt alle Geräte der HA-Bereiche, die wie die Räume heißen. Grundrisse als SVG in `/config/www/heimdall/` ablegen.
 
 ☕ Gefällt dir die Karte? → [Buy Me a Coffee](https://buymeacoffee.com/muhkuh666)
 

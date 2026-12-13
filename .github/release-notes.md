@@ -1,17 +1,15 @@
-## 🇬🇧 Heimdall Floorplan Card v1.2.0 – doors & windows
+## 🇬🇧 Heimdall Floorplan Card v1.3.0 – straight walls & wall editing
 
-- New editor mode **Doors & windows**
-- **Add** doors and windows with two taps on the wall, and **remove wall pieces**
-- Doors: flip the swing or the hinge side
-- **Move** every door and window by dragging, **rotate** it in 15°/90° steps, or **remove** it. This also works for the ones in the plan; their old opening is walled up automatically.
-- The converter (`tools/dxf2floors.py`) now writes every door and window as its own element, together with its wall opening. Regenerate your SVGs to move the doors and windows of the plan.
+- **Straight walls**: a preview line follows the finger while drawing and snaps to 0°/90° and to existing wall ends. It can be switched off with “straight (0°/90°)”. The same snapping works for doors, windows and splitting rooms.
+- **Edit walls**: tap a wall, then drag its ends, move the whole wall with the ✥ handle, use *Straighten*, switch between inner and outer wall, or delete it
+- Choose an inner or outer wall (thin or thick) while drawing
+- Fix: tapping walls in the editor now works reliably
 
-## 🇩🇪 Heimdall Floorplan Card v1.2.0 – Türen & Fenster
+## 🇩🇪 Heimdall Floorplan Card v1.3.0 – gerade Wände & Wände bearbeiten
 
-- Neuer Editor-Modus **Türen & Fenster**
-- Türen und Fenster mit zwei Taps an der Wand **setzen**, **Wandstücke entfernen**
-- Türen: Aufschlag und Anschlag umdrehen
-- Jede Tür und jedes Fenster **verschieben** (Symbol ziehen), **drehen** (15°/90°) oder **entfernen**. Das geht auch bei denen aus dem Plan; die alte Öffnung wird dabei automatisch zugemauert.
-- Der Konverter (`tools/dxf2floors.py`) gibt jetzt jede Tür und jedes Fenster einzeln samt Wandöffnung aus. Die SVGs neu erzeugen, um die Türen und Fenster aus dem Plan zu verschieben.
+- **Gerade Wände**: Beim Zeichnen folgt eine Vorschau-Linie dem Finger und rastet bei 0°/90° und an bestehenden Wandenden ein. Mit „gerade (0°/90°)“ lässt sich das abschalten. Das gleiche Einrasten gilt für Türen, Fenster und das Teilen von Räumen.
+- **Wände bearbeiten**: Wand antippen, dann die Enden ziehen, die ganze Wand am ✥-Griff verschieben, *Begradigen*, Innen-/Außenwand umschalten oder löschen
+- Beim Zeichnen Innen- oder Außenwand (dünn oder dick) wählen
+- Fix: Wände lassen sich im Editor jetzt zuverlässig antippen
 
 ☕ Gefällt dir die Karte? / Like the card? → [Buy Me a Coffee](https://buymeacoffee.com/muhkuh666)
