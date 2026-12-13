@@ -4,7 +4,7 @@
  * Rooms light up when their lights are on, tap to toggle, hold for details.
  * MIT © muhkuh666 – https://github.com/muhkuh666/Heimdall-Floorplan-Card
  */
-const HEIMDALL_VERSION = "1.3.0";
+const HEIMDALL_VERSION = "1.4.0";
 const HD_EDITING = new Set(); /* cards in move mode survive dashboard reloads */
 
 /* Farbschemata der Kartenfamilie: auto = HA-Theme, sonst fest nur für diese Karte */
@@ -767,7 +767,8 @@ function hdApplyRooms(svg, cfg) {
       const len = Math.hypot(bx - ax, by - ay);
       if (len < 1) continue;
       const ux = (bx - ax) / len, uy = (by - ay) / len, nx = -uy, ny = ux;
-      const d = o.type === "gap" ? th * 0.62 : th / 2;
+      const thO = isFinite(o.t) && o.t > 0 ? (o.t / 100) * vb.width * 1.08 : th;
+      const d = o.type === "gap" ? thO * (isFinite(o.t) && o.t > 0 ? 0.56 : 0.62) : thO / 2;
       const quad = [[ax + nx * d, ay + ny * d], [bx + nx * d, by + ny * d], [bx - nx * d, by - ny * d], [ax - nx * d, ay - ny * d]];
       mk("path", { d: `M${quad.map((q) => q.map(f).join(",")).join(" L")}Z`, style: `fill:${o.type === "gap" ? "var(--hd-gap,var(--ha-card-background,var(--card-background-color,#fff)))" : "var(--ha-card-background,var(--card-background-color,#fff))"};stroke:none` });
       if (o.type === "gap") {
@@ -1385,9 +1386,92 @@ class HeimdallFloorplanCardEditor extends HTMLElement {
     }
     return { x: hdR1(x), y: hdR1(y), snapped };
   }
+  /* ---------- wall model: wall faces as segments in "metric %" (x in % of width, y scaled to the same unit) ---------- */
+  _wallModel() {
+    if (!this._svg) return null;
+    const key = JSON.stringify(this._config.walls || []);
+    if (this._wm && this._wm.svg === this._svg && this._wm.key === key) return this._wm;
+    const vb = this._svg.viewBox.baseVal, k = vb.height / vb.width;
+    const toM = (x, y) => [((x - vb.x) / vb.width) * 100, ((y - vb.y) / vb.height) * 100 * k];
+    const segs = [];
+    const addPath = (d) => {
+      if (!d || !/^[\sMLZ0-9.,eE+-]+$/.test(d)) return;
+      d.split("M").filter((t) => t.trim()).forEach((sub) => {
+        const closed = /Z/.test(sub);
+        const nums = sub.replace(/[LZ]/g, " ").trim().split(/[\s,]+/).map(Number).filter((n) => isFinite(n));
+        const pts = [];
+        for (let i = 0; i + 1 < nums.length; i += 2) pts.push(toM(nums[i], nums[i + 1]));
+        const n = pts.length;
+        for (let i = 0; i < (closed ? n : n - 1); i++) {
+          const a = pts[i], b = pts[(i + 1) % n];
+          if (Math.hypot(b[0] - a[0], b[1] - a[1]) >= 1.5) segs.push({ a, b });
+        }
+      });
+    };
+    this._svg.querySelectorAll(".hd-wall,.hd-wl").forEach((el) => addPath(el.getAttribute("d")));
+    const sc = parseFloat(this._svg.getAttribute("data-scale")) || vb.width / 10;
+    (this._config.walls || []).forEach((w) => {
+      const t = Number(w[4]) > 0 ? Number(w[4]) : (vb.width * 0.012) / sc;
+      segs.push({ a: [w[0], w[1] * k], b: [w[2], w[3] * k], center: true, t: ((t * sc) / vb.width) * 100 });
+    });
+    this._wm = { svg: this._svg, key, segs, k };
+    return this._wm;
+  }
+  /** nearest wall: centre point (in %), direction (metric unit vector) and wall thickness (% of width) */
+  _wallAt(p, maxDist = 3.5) {
+    const wm = this._wallModel();
+    if (!wm || this._wallSnap === false) return null;
+    const P = [p.x, p.y * wm.k];
+    const proj = (sg, q) => {
+      const dx = sg.b[0] - sg.a[0], dy = sg.b[1] - sg.a[1], l = Math.hypot(dx, dy), u = [dx / l, dy / l];
+      const t = (q[0] - sg.a[0]) * u[0] + (q[1] - sg.a[1]) * u[1];
+      const f = [sg.a[0] + u[0] * t, sg.a[1] + u[1] * t];
+      return { u, t, l, f, d: Math.hypot(q[0] - f[0], q[1] - f[1]) };
+    };
+    let best = null;
+    for (const sg of wm.segs) {
+      const r = proj(sg, P);
+      if (r.t < -0.5 || r.t > r.l + 0.5) continue;
+      if (r.d < maxDist && (!best || r.d < best.r.d)) best = { sg, r };
+    }
+    if (!best) return null;
+    let { u, f } = best.r, thick = 3;
+    if (best.sg.center) thick = best.sg.t;
+    else {
+      /* partner face: parallel segment on the other side of the wall */
+      let pb = null;
+      for (const sg of wm.segs) {
+        if (sg === best.sg || sg.center) continue;
+        const dx = sg.b[0] - sg.a[0], dy = sg.b[1] - sg.a[1], l = Math.hypot(dx, dy);
+        if (Math.abs((dx / l) * u[1] - (dy / l) * u[0]) > 0.05) continue;
+        const r = proj(sg, f);
+        if (r.t < -0.3 || r.t > r.l + 0.3 || r.d < 0.5 || r.d > 5.5) continue;
+        if (!pb || r.d < pb.d) pb = r;
+      }
+      if (pb) { thick = pb.d; f = [(f[0] + pb.f[0]) / 2, (f[1] + pb.f[1]) / 2]; }
+    }
+    return { x: f[0], y: f[1] / wm.k, u, k: wm.k, thick };
+  }
+  _isOpening(mode) { return mode === "door" || mode === "window" || mode === "gap"; }
+  /** candidate point for a two-point tool (with wall / straight snapping) */
+  _cutCand(raw) {
+    const c = this._cut, pts = c.pts;
+    if (this._isOpening(c.mode)) {
+      if (!pts.length) {
+        const w = this._wallAt(raw);
+        return w ? { x: hdR1(w.x), y: hdR1(w.y), snapped: true, ws: w } : { x: raw.x, y: raw.y, snapped: false };
+      }
+      if (c.ws) {
+        const k = c.ws.k, a = pts[0], u = c.ws.u;
+        const t = (raw.x - a[0]) * u[0] + (raw.y - a[1]) * k * u[1];
+        return { x: hdR1(a[0] + u[0] * t), y: hdR1(a[1] + (u[1] * t) / k), snapped: true };
+      }
+    }
+    return this._snap(raw, pts.length ? pts[0] : null);
+  }
   _cutPoint(e) {
-    const raw = this._pct(e), pts = this._cut.pts;
-    const q = this._snap(raw, pts.length ? pts[0] : null);
+    const q = this._cutCand(this._pct(e));
+    if (q.ws) this._cut.ws = q.ws;
     return [q.x, q.y];
   }
   _preview(e) {
@@ -1395,7 +1479,7 @@ class HeimdallFloorplanCardEditor extends HTMLElement {
     const ov = this._pe.querySelector(".ov");
     let l = ov.querySelector("line.prev");
     if (!l) { l = document.createElementNS(HD_NS, "line"); l.setAttribute("class", "prev"); ov.appendChild(l); }
-    const a = this._cut.pts[0], q = this._snap(this._pct(e), a);
+    const a = this._cut.pts[0], q = this._cutCand(this._pct(e));
     l.setAttribute("x1", a[0]); l.setAttribute("y1", a[1]); l.setAttribute("x2", q.x); l.setAttribute("y2", q.y);
     l.classList.toggle("snap", q.snapped);
   }
@@ -1468,6 +1552,19 @@ class HeimdallFloorplanCardEditor extends HTMLElement {
     this._opSel = null;
     this._drawRoomUI();
   }
+  /** original orientation (deg, viewBox space) of a plan door/window */
+  _opAngle(el) {
+    const g = hdGapPts(el);
+    if (g) {
+      let best = 0, bl = 0;
+      for (let i = 0; i < g.length; i++) {
+        const a = g[i], b = g[(i + 1) % g.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        if (l > bl) { bl = l; best = (Math.atan2(b[1] - a[1], b[0] - a[0]) * 180) / Math.PI; }
+      }
+      return best;
+    }
+    try { const b = el.getBBox(); return b.width >= b.height ? 0 : 90; } catch (e) { return 0; }
+  }
   _drawOpsUI() {
     const ov = this._pe.querySelector(".ov"), hdl = this._pe.querySelector(".hdl");
     ov.innerHTML = ""; hdl.innerHTML = "";
@@ -1532,6 +1629,7 @@ class HeimdallFloorplanCardEditor extends HTMLElement {
     if (!this._cut) {
       const r3 = row();
       btn(r3, "mdi:door", L("Tür setzen", "Add door"), () => { this._cut = { mode: "door", pts: [] }; this._opSel = null; this._drawRoomUI(); }, "pri");
+      { const ws = document.createElement("label"); ws.innerHTML = `<input type="checkbox" ${this._wallSnap !== false ? "checked" : ""} style="flex:none;min-width:0">${L("an Wand ausrichten", "snap into walls")}`; ws.querySelector("input").addEventListener("change", (ev) => (this._wallSnap = ev.target.checked)); r3.appendChild(ws); }
       btn(r3, "mdi:window-closed-variant", L("Fenster setzen", "Add window"), () => { this._cut = { mode: "window", pts: [] }; this._opSel = null; this._drawRoomUI(); }, "pri");
       btn(r3, "mdi:eraser", L("Wand entfernen", "Remove wall"), () => { this._cut = { mode: "gap", pts: [] }; this._opSel = null; this._drawRoomUI(); });
     }
@@ -1566,13 +1664,27 @@ class HeimdallFloorplanCardEditor extends HTMLElement {
         on = false;
         this._opSel = q.id;
         if (!moved) return this._drawRoomUI();
-        const p = this._pct(e), dx = p.x - q.x, dy = p.y - q.y;
+        const raw = this._pct(e), w = this._wallAt(raw);
+        const p = w ? { x: w.x, y: w.y } : raw, dx = p.x - q.x, dy = p.y - q.y;
+        const wallDeg = w ? (Math.atan2(w.u[1], w.u[0]) * 180) / Math.PI : null;
+        const norm = (a) => { let v = ((a % 180) + 180) % 180; if (v > 90) v -= 180; return v; };
         if (q.orig) {
-          const o = cur[q.id] || {};
-          this._setOps({ ...cur, [q.id]: { ...o, dx: hdR1((o.dx || 0) + dx), dy: hdR1((o.dy || 0) + dy) } });
+          const o = cur[q.id] || {}, n = { ...o, dx: hdR1((o.dx || 0) + dx), dy: hdR1((o.dy || 0) + dy) };
+          if (w) {
+            const el = [...this._svg.querySelectorAll("[data-op]")].find((x) => x.getAttribute("data-op") === q.id);
+            const base = el ? this._opAngle(el) : 0;
+            n.a = Math.round(norm(wallDeg - base) * 10) / 10;
+            if (!n.a) delete n.a;
+          }
+          this._setOps({ ...cur, [q.id]: n });
         } else {
           const o = user[q.idx];
-          user[q.idx] = { ...o, x1: hdR1(o.x1 + dx), y1: hdR1(o.y1 + dy), x2: hdR1(o.x2 + dx), y2: hdR1(o.y2 + dy) };
+          if (w) {
+            const k = w.k, L = Math.hypot(o.x2 - o.x1, (o.y2 - o.y1) * k) / 2;
+            let u = w.u;
+            if ((o.x2 - o.x1) * u[0] + (o.y2 - o.y1) * k * u[1] < 0) u = [-u[0], -u[1]];
+            user[q.idx] = { ...o, x1: hdR1(p.x - u[0] * L), y1: hdR1(p.y - (u[1] * L) / k), x2: hdR1(p.x + u[0] * L), y2: hdR1(p.y + (u[1] * L) / k), t: hdR1(w.thick) };
+          } else user[q.idx] = { ...o, x1: hdR1(o.x1 + dx), y1: hdR1(o.y1 + dy), x2: hdR1(o.x2 + dx), y2: hdR1(o.y2 + dy) };
           this._setUserOps(user);
         }
       });
@@ -1887,7 +1999,7 @@ class HeimdallFloorplanCardEditor extends HTMLElement {
     if (Math.hypot(a[0] - b[0], a[1] - b[1]) < 1) { this._flash(de ? "Linie zu kurz." : "Line too short."); return this._drawRoomUI(); }
     if (c.mode === "window" || c.mode === "door" || c.mode === "gap") {
       const ops = (this._config.openings || []).slice();
-      ops.push({ type: c.mode, x1: hdR1(a[0]), y1: hdR1(a[1]), x2: hdR1(b[0]), y2: hdR1(b[1]) });
+      ops.push({ type: c.mode, x1: hdR1(a[0]), y1: hdR1(a[1]), x2: hdR1(b[0]), y2: hdR1(b[1]), ...(c.ws ? { t: hdR1(c.ws.thick) } : {}) });
       this._config = { ...this._config, openings: ops };
       this._oSel = ops.length - 1;
       this._fire();

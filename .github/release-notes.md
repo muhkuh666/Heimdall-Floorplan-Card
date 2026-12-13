@@ -1,15 +1,15 @@
-## 🇬🇧 Heimdall Floorplan Card v1.3.0 – straight walls & wall editing
+## 🇬🇧 Heimdall Floorplan Card v1.4.0 – doors & windows snap into walls
 
-- **Straight walls**: a preview line follows the finger while drawing and snaps to 0°/90° and to existing wall ends. It can be switched off with “straight (0°/90°)”. The same snapping works for doors, windows and splitting rooms.
-- **Edit walls**: tap a wall, then drag its ends, move the whole wall with the ✥ handle, use *Straighten*, switch between inner and outer wall, or delete it
-- Choose an inner or outer wall (thin or thick) while drawing
-- Fix: tapping walls in the editor now works reliably
+- **Placing**: the first tap jumps to the middle of the nearest wall, and the second tap only moves along the wall. Doors and windows are always straight and parallel to the wall.
+- The opening takes the **real wall thickness**, so it fits outer and inner walls (and walls you drew yourself)
+- **Moving**: drag a door or window near a wall and it snaps into the middle of that wall and turns to its direction. This also works for doors and windows of the plan (e.g. a window from a side wall onto a front wall: it is turned by 90° automatically).
+- Switch it off with “snap into walls”
 
-## 🇩🇪 Heimdall Floorplan Card v1.3.0 – gerade Wände & Wände bearbeiten
+## 🇩🇪 Heimdall Floorplan Card v1.4.0 – Türen & Fenster rasten in die Wand ein
 
-- **Gerade Wände**: Beim Zeichnen folgt eine Vorschau-Linie dem Finger und rastet bei 0°/90° und an bestehenden Wandenden ein. Mit „gerade (0°/90°)“ lässt sich das abschalten. Das gleiche Einrasten gilt für Türen, Fenster und das Teilen von Räumen.
-- **Wände bearbeiten**: Wand antippen, dann die Enden ziehen, die ganze Wand am ✥-Griff verschieben, *Begradigen*, Innen-/Außenwand umschalten oder löschen
-- Beim Zeichnen Innen- oder Außenwand (dünn oder dick) wählen
-- Fix: Wände lassen sich im Editor jetzt zuverlässig antippen
+- **Setzen**: Der erste Tipp springt auf die Mitte der nächsten Wand, der zweite läuft nur noch entlang der Wand. Türen und Fenster sitzen immer gerade und parallel zur Wand.
+- Die Öffnung übernimmt die **tatsächliche Wanddicke** und passt damit in Außen- und Innenwände (auch selbst gezogene)
+- **Verschieben**: Tür oder Fenster in die Nähe einer Wand ziehen, dann rastet es mittig ein und dreht sich in die Wandrichtung. Das geht auch bei Türen und Fenstern aus dem Plan, z. B. ein Fenster von der Seitenwand an die Vorderwand: Es wird automatisch um 90° gedreht.
+- Abschaltbar mit „an Wand ausrichten“
 
 ☕ Gefällt dir die Karte? / Like the card? → [Buy Me a Coffee](https://buymeacoffee.com/muhkuh666)
