@@ -2,7 +2,7 @@
 
 **Interactive floor plan card for Home Assistant.** Place lights, shutters, sensors and devices on your own SVG floor plan. Rooms glow when their lights are on, shutters show their position, and doors, windows and alarms stand out at a glance.
 
-*Heimdall is the Norse watchman who sees everything.* Part of the muhkuh666 card family (Thor, Sol & Luna, Helios, Aura, Freyr, Surtr, Sleipnir, Frigg, Bragi …).
+*Heimdall is the Norse watchman who sees everything.*
 
 ![Preview](images/preview.png)
 
@@ -113,4 +113,4 @@ Mit der Karte platzierst du Lichter, Rollläden, Sensoren und Geräte auf deinem
 
 ☕ Gefällt dir die Karte? → [Buy Me a Coffee](https://buymeacoffee.com/muhkuh666)
 
-MIT © muhkuh666
+MIT License
